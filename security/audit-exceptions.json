@@ -8,6 +8,30 @@
       "scope": "Development only: drizzle-kit's bundled esbuild dev server, which this project never starts. Not installed in production builds' output.",
       "reason": "drizzle-kit pins the old esbuild; the fix needs a drizzle-kit release that drops @esbuild-kit.",
       "expires": "2027-02-05"
+    },
+    {
+      "advisory": "GHSA-4x64-245j-54h4",
+      "package": "css-what 7.0.0 (via astro > svgo 4.1.0 > css-select 6)",
+      "owner": "Repository owner (Joshua Small), accepted 2026-12-13",
+      "scope": "Build time only: svgo parses selectors in this project's own SVG files while Astro builds. No visitor input reaches it, and it does not run in the deployed site.",
+      "reason": "The fix is only in css-what 8.x; the latest svgo (4.1.0) and css-select 6 still require css-what ^7, so there is no non-breaking upgrade. Remove when astro/svgo move to css-what 8.",
+      "expires": "2027-01-12"
+    },
+    {
+      "advisory": "GHSA-2xp8-p559-r942",
+      "package": "css-what 7.0.0 (via astro > svgo 4.1.0 > css-select 6)",
+      "owner": "Repository owner (Joshua Small), accepted 2026-12-13",
+      "scope": "Build time only: svgo parses selectors in this project's own SVG files while Astro builds. No visitor input reaches it, and it does not run in the deployed site.",
+      "reason": "The fix is only in css-what 8.x; the latest svgo (4.1.0) and css-select 6 still require css-what ^7, so there is no non-breaking upgrade. Remove when astro/svgo move to css-what 8.",
+      "expires": "2027-01-12"
+    },
+    {
+      "advisory": "GHSA-9j36-46c5-8qff",
+      "package": "css-what 7.0.0 (via astro > svgo 4.1.0 > css-select 6)",
+      "owner": "Repository owner (Joshua Small), accepted 2026-12-13",
+      "scope": "Build time only: svgo parses selectors in this project's own SVG files while Astro builds. No visitor input reaches it, and it does not run in the deployed site.",
+      "reason": "The fix is only in css-what 8.x; the latest svgo (4.1.0) and css-select 6 still require css-what ^7, so there is no non-breaking upgrade. Remove when astro/svgo move to css-what 8.",
+      "expires": "2027-01-12"
     }
   ]
 }
