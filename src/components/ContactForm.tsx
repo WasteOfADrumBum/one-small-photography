@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { Check, LoaderCircle, Send } from 'lucide-react';
 
 const field =
@@ -10,6 +10,12 @@ type Status =
 /** The "say hello" form. Messages are saved for Joshua to read in the admin panel. */
 export default function ContactForm() {
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const thanks = useRef<HTMLParagraphElement>(null);
+
+  // The form unmounts on success, so move focus to the thank-you message instead of the page body.
+  useEffect(() => {
+    if (status.kind === 'sent') thanks.current?.focus();
+  }, [status.kind]);
 
   async function onSubmit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -56,7 +62,9 @@ export default function ContactForm() {
       >
         <Check aria-hidden className="mt-1 shrink-0 text-gold" size={20} />
         <div>
-          <p className="font-serif text-2xl text-paper">Thanks, it's on its way.</p>
+          <p ref={thanks} tabIndex={-1} className="font-serif text-2xl text-paper">
+            Thanks, it's on its way.
+          </p>
           <p className="mt-1 text-sand">
             I read every note and will write back to the email you gave.
           </p>
