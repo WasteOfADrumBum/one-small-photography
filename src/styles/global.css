@@ -30,6 +30,8 @@
     font-family: var(--font-sans);
     color-scheme: dark;
     -webkit-font-smoothing: antialiased;
+    /* Keep keyboard-focused items clear of the sticky header (WCAG 2.4.11). */
+    scroll-padding-top: 6rem;
   }
 
   /* Soft glows (like the title's grass) may reach past the screen edge; clip them

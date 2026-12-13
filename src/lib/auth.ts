@@ -1,6 +1,6 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import type { AstroCookies } from 'astro';
-import { eq, lt } from 'drizzle-orm';
+import { eq, lt, sql } from 'drizzle-orm';
 import { db } from '@/db/client';
 import { sessions, users, type User } from '@/db/schema';
 
@@ -57,15 +57,19 @@ export async function attemptLogin(email: string, password: string): Promise<Log
   if (user.lockedUntil && user.lockedUntil > new Date()) return { ok: false, reason: 'locked' };
 
   if (!(await verifyPassword(password, user.passwordHash))) {
-    const failed = user.failedLogins + 1;
-    const locked = failed >= MAX_FAILED_LOGINS;
-    await db()
+    // Increment in the database so parallel guesses can't each write back the same stale count.
+    const [counted] = await db()
       .update(users)
-      .set({
-        failedLogins: locked ? 0 : failed,
-        lockedUntil: locked ? new Date(Date.now() + LOCKOUT_MINUTES * 60_000) : null,
-      })
-      .where(eq(users.id, user.id));
+      .set({ failedLogins: sql`${users.failedLogins} + 1` })
+      .where(eq(users.id, user.id))
+      .returning({ failedLogins: users.failedLogins });
+    const locked = (counted?.failedLogins ?? 0) >= MAX_FAILED_LOGINS;
+    if (locked) {
+      await db()
+        .update(users)
+        .set({ failedLogins: 0, lockedUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60_000) })
+        .where(eq(users.id, user.id));
+    }
     return { ok: false, reason: locked ? 'locked' : 'invalid' };
   }
 
