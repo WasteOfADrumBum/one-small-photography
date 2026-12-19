@@ -36,6 +36,13 @@ Priority: **P1** do next, **P2** worthwhile, **P3** nice to have.
   emails the owner; no secret or plaintext appears in logs or artifacts.
 - **Dependencies:** a read-only Neon role and its URL stored as a GitHub Actions secret; an
   `age` key pair.
+- **Status (2026-12-19): built, waiting for the owner's setup.** `.github/workflows/db-backup.yml`
+  runs weekly and by hand: it refuses a role that can write, makes a `pg_dump` (client 18 from the
+  PostgreSQL apt repository) and the JSON backup, checks both, encrypts them with `age` to
+  `BACKUP_AGE_RECIPIENT`, shreds the plaintext and uploads only the `.tar.age` (kept 56 days). A
+  failed run opens a `production-alert` issue. Until `BACKUP_DATABASE_URL` and
+  `BACKUP_AGE_RECIPIENT` exist it skips and passes. Left: the owner steps and the first restore
+  drill in docs/backup-restore.md.
 
 ## R-3 Purge the CDN copy when a photo is hidden or deleted (P2)
 

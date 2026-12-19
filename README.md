@@ -9,6 +9,7 @@ on free tiers with no card on file.
 - [ROADMAP.md](ROADMAP.md): future work, kept separate from release blockers.
 - [docs/RELEASE.md](docs/RELEASE.md): release record and evidence for the current release.
 - [docs/RECOVERY.md](docs/RECOVERY.md): password recovery, backups, restore, photo files, rollback.
+- [docs/backup-restore.md](docs/backup-restore.md): the weekly encrypted backup and the restore drill.
 - [docs/CI-CD.md](docs/CI-CD.md): checks, merge gate, deployment smoke and alerts.
 - [docs/TESTING.md](docs/TESTING.md): running every check locally, and the test safety rules.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): migrations, preview isolation, rolling back.
