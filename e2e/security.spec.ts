@@ -4,10 +4,72 @@
  * are covered in src/test; these prove them through the running site.
  */
 import exifr from 'exifr';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { AUTH_FILE, E2E, query, seed } from './support/env';
 import { adminApi } from './support/images';
 import { JPEG_WITH_GPS } from '../src/test/fixtures/images';
+
+/**
+ * Records every Content-Security-Policy violation the page reports, by event and
+ * by console message, and returns a check that also proves the policy is a script
+ * policy: script-src without 'unsafe-inline' in the page's <meta> CSP (ROADMAP R-1).
+ */
+async function watchCsp(page: Page) {
+  const violations: string[] = [];
+  page.on('console', (msg) => {
+    if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+  });
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      const w = window as unknown as { __csp?: string[] };
+      (w.__csp ??= []).push(`${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`);
+    });
+  });
+  return async () => {
+    const policy = await page
+      .locator('meta[http-equiv="content-security-policy"]')
+      .getAttribute('content');
+    const scriptSrc = policy?.split(';').find((d) => d.trim().startsWith('script-src')) ?? '';
+    expect(scriptSrc, `script-src on ${page.url()}`).toContain("'self'");
+    expect(scriptSrc).not.toContain("'unsafe-inline'");
+    // Scripts ran: the inline head script marked the page, and every island hydrated.
+    expect(await page.evaluate(() => document.documentElement.classList.contains('js'))).toBe(
+      true,
+    );
+    for (const island of await page.locator('astro-island').all()) {
+      await island.scrollIntoViewIfNeeded();
+    }
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    const fromEvents = await page.evaluate(
+      () => (window as unknown as { __csp?: string[] }).__csp ?? [],
+    );
+    expect([...violations, ...fromEvents], `CSP violations on ${page.url()}`).toEqual([]);
+  };
+}
+
+test('public pages run their scripts under the script CSP, with no violations', async ({
+  page,
+}) => {
+  const check = await watchCsp(page);
+  for (const path of [
+    '/',
+    '/portfolio',
+    '/portfolio/all',
+    '/the-triad',
+    '/under-the-hood',
+    '/contact',
+    '/login',
+    '/no-such-page',
+  ]) {
+    await page.goto(path);
+    await check();
+  }
+  // The album page and its viewer (bundled script, GSAP and Lenis via the layout).
+  await page.goto(`/portfolio/${seed.public.slug}`);
+  await page.locator('[data-gallery-item]').first().click();
+  await expect(page.getByRole('dialog', { name: 'Photo viewer' })).toBeVisible();
+  await check();
+});
 
 test('the session cookie is HttpOnly, SameSite=Lax and Secure', async ({ page }) => {
   await page.goto('/login');
@@ -39,6 +101,17 @@ test('the login only forwards to admin pages', async ({ page, baseURL }) => {
 
 test.describe('signed in', () => {
   test.use({ storageState: AUTH_FILE });
+
+  test('admin pages run their islands under the script CSP, with no violations', async ({
+    page,
+  }) => {
+    const check = await watchCsp(page);
+    await page.goto('/admin');
+    await expect(page.getByRole('tab', { name: 'Albums' })).toBeVisible();
+    await check();
+    await page.goto(`/admin/albums/${seed.public.id}`);
+    await check();
+  });
 
   test('writes from another site are refused, even with a valid session', async ({ request }) => {
     const res = await request.post('/api/admin/albums', {
