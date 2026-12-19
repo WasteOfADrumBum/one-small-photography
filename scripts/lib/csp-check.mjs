@@ -27,22 +27,30 @@ export function metaCsp(html) {
   return undefined;
 }
 
-/** The problems with one page, as short sentences (empty when it's fine). */
-export function cspProblems(html) {
-  const policy = metaCsp(html);
-  if (!policy) return ['no <meta> Content-Security-Policy'];
-  const scriptSrc = policy
-    .split(';')
+/** The script-src directives in a set of policies (a header may hold several, comma-separated). */
+const scriptSources = (...policies) =>
+  policies
+    .flatMap((p) => (p ?? '').split(/[;,]/))
     .map((d) => d.trim())
-    .find((d) => /^script-src\s/i.test(d));
-  if (!scriptSrc) return ['the CSP has no script-src'];
+    .filter((d) => /^script-src\s/i.test(d));
+
+/**
+ * The problems with one page, as short sentences (empty when it's fine). Astro puts
+ * the policy in a <meta> tag on prerendered pages and may send it as a header on
+ * server-rendered ones, so pass the response's header too when there is one.
+ */
+export function cspProblems(html, headerPolicy = '') {
+  const directives = scriptSources(metaCsp(html), headerPolicy);
+  if (directives.length === 0) return ["no script-src in the page's Content-Security-Policy"];
   const problems = [];
-  if (scriptSrc.includes("'unsafe-inline'")) problems.push("script-src allows 'unsafe-inline'");
-  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+  if (directives.some((d) => d.includes("'unsafe-inline'")))
+    problems.push("script-src allows 'unsafe-inline'");
+  for (const [, attrs, body] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
     if (attr(attrs, 'src') !== undefined) continue;
     if (!RUNNABLE.has((attr(attrs, 'type') ?? '').toLowerCase())) continue;
-    const hash = `sha256-${createHash('sha256').update(body).digest('base64')}`;
-    if (!scriptSrc.includes(`'${hash}'`))
+    const hash = `'sha256-${createHash('sha256').update(body).digest('base64')}'`;
+    // Every policy the browser enforces has to allow it.
+    if (!directives.every((d) => d.includes(hash)))
       problems.push(`inline script not allowed by the CSP: ${body.slice(0, 60)}`);
   }
   return problems;

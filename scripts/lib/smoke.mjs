@@ -80,7 +80,7 @@ export async function runSmoke(base = DEFAULT_SITE, fetchImpl = fetch, options =
     if (!html.includes('OneSmallPhoto')) throw new Error('site name missing');
     const canonical = canonicalOf(html);
     if (canonical !== new URL('/', DEFAULT_SITE).href) throw new Error(`canonical ${canonical}`);
-    const csp = cspProblems(html);
+    const csp = cspProblems(html, res.headers.get('content-security-policy') ?? '');
     if (csp.length) throw new Error(`script CSP: ${csp.join(', ')}`);
   });
   await check('portfolio lists albums, with security headers', async () => {

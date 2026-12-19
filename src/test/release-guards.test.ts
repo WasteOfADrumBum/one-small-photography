@@ -37,13 +37,25 @@ describe('script Content-Security-Policy (R-1)', () => {
   });
 
   it('reports a missing policy, unsafe-inline and an unhashed inline script', () => {
-    expect(cspProblems('<p>hi</p>')).toEqual(['no <meta> Content-Security-Policy']);
+    expect(cspProblems('<p>hi</p>')).toEqual([
+      "no script-src in the page's Content-Security-Policy",
+    ]);
     expect(cspProblems(meta(`${self} 'unsafe-inline'`))).toEqual([
       "script-src allows 'unsafe-inline'",
     ]);
     expect(cspProblems(meta(self) + '<script>alert(1)</script>')).toEqual([
       'inline script not allowed by the CSP: alert(1)',
     ]);
+  });
+
+  it('reads a policy sent as a header, as on server-rendered pages', () => {
+    const header = `frame-ancestors 'none'; ${self} '${JS_FLAG_HASH}'`;
+    expect(cspProblems(flag, header)).toEqual([]);
+    expect(cspProblems(flag, "frame-ancestors 'none'")).toEqual([
+      "no script-src in the page's Content-Security-Policy",
+    ]);
+    // With two policies, each one has to allow the script.
+    expect(cspProblems(meta(`${self} '${JS_FLAG_HASH}'`) + flag, self)).toHaveLength(1);
   });
 
   it('reads the policy when the attribute quotes are HTML-escaped', () => {
