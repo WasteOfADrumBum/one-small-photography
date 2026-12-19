@@ -4,10 +4,83 @@
  * are covered in src/test; these prove them through the running site.
  */
 import exifr from 'exifr';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type Response } from '@playwright/test';
 import { AUTH_FILE, E2E, query, seed } from './support/env';
 import { adminApi } from './support/images';
 import { JPEG_WITH_GPS } from '../src/test/fixtures/images';
+
+/**
+ * Records every Content-Security-Policy violation the page reports, by event and
+ * by console message, and returns a check that also proves the page has a script
+ * policy: script-src without 'unsafe-inline' (ROADMAP R-1). Astro puts it in a
+ * <meta> tag on prerendered pages and may send it as a header on server-rendered
+ * ones, so both places count.
+ */
+async function watchCsp(page: Page) {
+  const violations: string[] = [];
+  page.on('console', (msg) => {
+    if (/Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+  });
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (e) => {
+      const w = window as unknown as { __csp?: string[] };
+      (w.__csp ??= []).push(`${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`);
+    });
+  });
+  // The admin layout has no inline script, so only public pages carry the `js` flag.
+  return async (response: Response | null, { jsFlag = true } = {}) => {
+    const meta = page.locator('meta[http-equiv="content-security-policy"]');
+    const policies = [
+      response?.headers()['content-security-policy'] ?? '',
+      (await meta.count()) ? ((await meta.first().getAttribute('content')) ?? '') : '',
+    ];
+    const scriptSrc = policies
+      .flatMap((p) => p.split(/[;,]/))
+      .map((d) => d.trim())
+      .filter((d) => d.startsWith('script-src'));
+    expect(scriptSrc, `script-src on ${page.url()}`).not.toEqual([]);
+    for (const d of scriptSrc) {
+      expect(d).toContain("'self'");
+      expect(d).not.toContain("'unsafe-inline'");
+    }
+    // Scripts ran: the inline head script marked the page, and every island hydrated.
+    if (jsFlag) {
+      const flagged = await page.evaluate(() => document.documentElement.classList.contains('js'));
+      expect(flagged).toBe(true);
+    }
+    for (const island of await page.locator('astro-island').all()) {
+      await island.scrollIntoViewIfNeeded();
+    }
+    await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+    const fromEvents = await page.evaluate(
+      () => (window as unknown as { __csp?: string[] }).__csp ?? [],
+    );
+    expect([...violations, ...fromEvents], `CSP violations on ${page.url()}`).toEqual([]);
+  };
+}
+
+test('public pages run their scripts under the script CSP, with no violations', async ({
+  page,
+}) => {
+  const check = await watchCsp(page);
+  for (const path of [
+    '/',
+    '/portfolio',
+    '/portfolio/all',
+    '/the-triad',
+    '/under-the-hood',
+    '/contact',
+    '/login',
+    '/no-such-page',
+  ]) {
+    await check(await page.goto(path));
+  }
+  // The album page and its viewer (bundled script, GSAP and Lenis via the layout).
+  const album = await page.goto(`/portfolio/${seed.public.slug}`);
+  await page.locator('[data-gallery-item]').first().click();
+  await expect(page.getByRole('dialog', { name: 'Photo viewer' })).toBeVisible();
+  await check(album);
+});
 
 test('the session cookie is HttpOnly, SameSite=Lax and Secure', async ({ page }) => {
   await page.goto('/login');
@@ -39,6 +112,16 @@ test('the login only forwards to admin pages', async ({ page, baseURL }) => {
 
 test.describe('signed in', () => {
   test.use({ storageState: AUTH_FILE });
+
+  test('admin pages run their islands under the script CSP, with no violations', async ({
+    page,
+  }) => {
+    const check = await watchCsp(page);
+    const admin = await page.goto('/admin');
+    await expect(page.getByRole('tab', { name: 'Albums' })).toBeVisible();
+    await check(admin, { jsFlag: false });
+    await check(await page.goto(`/admin/albums/${seed.public.id}`), { jsFlag: false });
+  });
 
   test('writes from another site are refused, even with a valid session', async ({ request }) => {
     const res = await request.post('/api/admin/albums', {

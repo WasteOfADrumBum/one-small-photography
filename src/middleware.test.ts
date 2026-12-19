@@ -4,7 +4,7 @@ vi.mock('astro:middleware', () => ({ defineMiddleware: (fn: unknown) => fn }));
 const getSessionUser = vi.fn();
 vi.mock('@/lib/auth', () => ({ getSessionUser: (...args: unknown[]) => getSessionUser(...args) }));
 
-const { onRequest, SECURITY_HEADERS } = await import('./middleware');
+const { onRequest, SECURITY_HEADERS, mergeCsp } = await import('./middleware');
 
 const ORIGIN = 'https://photo.example';
 
@@ -89,5 +89,20 @@ describe('middleware', () => {
     await response;
     expect(next).toHaveBeenCalled();
     expect(getSessionUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('mergeCsp', () => {
+  const ours = SECURITY_HEADERS['Content-Security-Policy'];
+
+  it("keeps a script policy that's already on the response and adds ours", () => {
+    const merged = mergeCsp("script-src 'self' 'sha256-abc'; style-src 'self'", ours);
+    expect(merged).toBe(`script-src 'self' 'sha256-abc'; style-src 'self'; ${ours}`);
+  });
+
+  it('lets our value win for a directive both name', () => {
+    expect(mergeCsp("frame-ancestors *; script-src 'self'", ours)).toBe(
+      `script-src 'self'; ${ours}`,
+    );
   });
 });
