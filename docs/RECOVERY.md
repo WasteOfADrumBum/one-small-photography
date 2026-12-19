@@ -49,7 +49,11 @@ so nothing else is lost.
 restore the production branch to any moment from the Neon console (**Branches → production →
 Restore**), or create a branch from a past time to look first. Older than 6 hours: use a backup file.
 
-**Your own backup file (do this monthly and before risky changes):**
+**Weekly encrypted backup (GitHub Actions):** once set up, a workflow saves an age-encrypted
+backup every Monday and keeps the last 8. Setup, download and the restore drill:
+[backup-restore.md](backup-restore.md).
+
+**Your own backup file (do this monthly until the weekly backup is set up, and before risky changes):**
 
 ```sh
 DATABASE_URL='<production URL>' node scripts/db-backup.mjs ~/Backups/onesmallphoto-db-$(date +%F).json

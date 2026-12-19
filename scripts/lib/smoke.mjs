@@ -4,6 +4,8 @@
 // handler runs, the other is an empty contact form that fails validation before
 // anything is saved, rate-limited or emailed.
 
+import { cspProblems } from './csp-check.mjs';
+
 export const DEFAULT_SITE = 'https://photo.onesmall.company';
 
 const SECURITY_HEADERS = {
@@ -71,13 +73,15 @@ export async function runSmoke(base = DEFAULT_SITE, fetchImpl = fetch, options =
   }
 
   let portfolioHtml = '';
-  await check('home page loads, with its canonical address', async () => {
+  await check('home page loads, with its canonical address and script CSP', async () => {
     const res = await get('/');
     expectStatus(res, 200);
     const html = await res.text();
     if (!html.includes('OneSmallPhoto')) throw new Error('site name missing');
     const canonical = canonicalOf(html);
     if (canonical !== new URL('/', DEFAULT_SITE).href) throw new Error(`canonical ${canonical}`);
+    const csp = cspProblems(html, res.headers.get('content-security-policy') ?? '');
+    if (csp.length) throw new Error(`script CSP: ${csp.join(', ')}`);
   });
   await check('portfolio lists albums, with security headers', async () => {
     const res = await get('/portfolio');

@@ -68,6 +68,7 @@
     "eslint-plugin-astro": "^3.2.3",
     "globals": "^17.15.0",
     "happy-dom": "^21.0.3",
+    "one-small-modspack": "^2.0.0",
     "playwright": "1.66.0",
     "playwright-core": "1.66.0",
     "prettier": "^3.10.2",
