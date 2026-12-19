@@ -34,7 +34,9 @@ clears any lockout and signs out every session. Log in at `/login`.
 
 - Wrong email? It changes nothing and prints the account emails it found.
 - If you only hit the 5-try lockout, waiting 15 minutes also works.
-- The script uses the same password hashing as the site (a test checks they agree).
+- The script uses the same password hashing as the site (a test checks they agree): scrypt at
+  OWASP's cost (N=2^17, r=8, p=1), with the cost stored in the hash. Hashes made before
+  2026-12-19 (N=2^14) still work and are re-hashed at the new cost on the next good sign-in.
 
 Last resort (no Node handy): in the Neon SQL editor run
 `delete from sessions; delete from users;`, make sure `SETUP_TOKEN` is set in Vercel, and visit
