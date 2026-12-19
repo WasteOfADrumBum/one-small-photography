@@ -11,6 +11,7 @@ export const JS_FLAG_SCRIPT = "document.documentElement.classList.add('js');";
 /**
  * The CSP source for an inline script: `sha256-` and the base64 SHA-256 of its exact text.
  * @param {string} text
+ * @returns {`sha256-${string}`}
  */
 export const cspHash = (text) => `sha256-${createHash('sha256').update(text).digest('base64')}`;
 
