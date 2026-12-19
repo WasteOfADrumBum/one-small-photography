@@ -27,7 +27,8 @@ async function watchCsp(page: Page) {
       (w.__csp ??= []).push(`${e.violatedDirective} blocked ${e.blockedURI || 'inline'}`);
     });
   });
-  return async (response: Response | null) => {
+  // The admin layout has no inline script, so only public pages carry the `js` flag.
+  return async (response: Response | null, { jsFlag = true } = {}) => {
     const meta = page.locator('meta[http-equiv="content-security-policy"]');
     const policies = [
       response?.headers()['content-security-policy'] ?? '',
@@ -43,7 +44,10 @@ async function watchCsp(page: Page) {
       expect(d).not.toContain("'unsafe-inline'");
     }
     // Scripts ran: the inline head script marked the page, and every island hydrated.
-    expect(await page.evaluate(() => document.documentElement.classList.contains('js'))).toBe(true);
+    if (jsFlag) {
+      const flagged = await page.evaluate(() => document.documentElement.classList.contains('js'));
+      expect(flagged).toBe(true);
+    }
     for (const island of await page.locator('astro-island').all()) {
       await island.scrollIntoViewIfNeeded();
     }
@@ -115,8 +119,8 @@ test.describe('signed in', () => {
     const check = await watchCsp(page);
     const admin = await page.goto('/admin');
     await expect(page.getByRole('tab', { name: 'Albums' })).toBeVisible();
-    await check(admin);
-    await check(await page.goto(`/admin/albums/${seed.public.id}`));
+    await check(admin, { jsFlag: false });
+    await check(await page.goto(`/admin/albums/${seed.public.id}`), { jsFlag: false });
   });
 
   test('writes from another site are refused, even with a valid session', async ({ request }) => {
