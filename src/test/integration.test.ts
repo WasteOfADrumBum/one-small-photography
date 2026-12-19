@@ -13,7 +13,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import reactRenderer from '@astrojs/react/server.js';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/client';
 import { albums, messages, photos, rateLimits, sessions, users, type User } from '@/db/schema';
 import {
@@ -525,6 +525,74 @@ describe.skipIf(!url)('with a database', () => {
       const [row] = await db().select().from(albums);
       expect(row!.coverPhotoId).toBeNull();
       expect(await readdir(join(storage, 'photos'))).not.toContain(photo.id);
+    });
+
+    describe('dropping CDN copies on hide and delete (R-3)', () => {
+      let purged: string[][];
+      let answer: number;
+      beforeEach(() => {
+        purged = [];
+        answer = 200;
+        vi.stubEnv('VERCEL_PURGE_TOKEN', 'test-token');
+        vi.stubEnv('VERCEL_PROJECT_ID', 'prj_test');
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+        vi.stubGlobal(
+          'fetch',
+          vi.fn(async (url: string, init: RequestInit) => {
+            expect(url).toContain('/v1/edge-cache/dangerously-delete-by-tags');
+            purged.push((JSON.parse(init.body as string) as { tags: string[] }).tags);
+            return new Response('{}', { status: answer });
+          }),
+        );
+      });
+      afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+      });
+
+      it('tags published photos only, and purges a photo when it is hidden', async () => {
+        const album = await createAlbum('Gallery', true);
+        const { photo } = await upload(album.id, 'Shown');
+        const get = (user: User | null) =>
+          call(imgRoute.GET, { params: { id: photo.id, file: 'md.webp' }, user });
+        expect((await get(null)).headers.get('Vercel-Cache-Tag')).toBe(`photo-${photo.id}`);
+
+        const patch = (body: object) =>
+          call(photoRoute.PATCH, { method: 'PATCH', params: { id: photo.id }, body });
+        await patch({ title: 'Renamed' });
+        expect(purged).toEqual([]);
+        await patch({ published: false });
+        expect(purged).toEqual([[`photo-${photo.id}`]]);
+        expect((await get(admin)).headers.get('Vercel-Cache-Tag')).toBeNull();
+      });
+
+      it('purges every photo of an album that is hidden or deleted', async () => {
+        const album = await createAlbum('Gallery', true);
+        const { photo: a } = await upload(album.id, 'One');
+        const { photo: b } = await upload(album.id, 'Two');
+        const tags = [`photo-${a.id}`, `photo-${b.id}`].sort();
+        await call(albumRoute.PATCH, {
+          method: 'PATCH',
+          params: { id: album.id },
+          body: { published: false },
+        });
+        expect(purged.flat().sort()).toEqual(tags);
+        purged = [];
+        await call(albumRoute.DELETE, { method: 'DELETE', params: { id: album.id } });
+        expect(purged.flat().sort()).toEqual(tags);
+      });
+
+      it('purges a deleted photo, and a failed purge does not stop the delete', async () => {
+        const album = await createAlbum('Gallery', true);
+        const { photo } = await upload(album.id, 'Gone');
+        answer = 500;
+        const res = await call(photoRoute.DELETE, { method: 'DELETE', params: { id: photo.id } });
+        expect(res.status).toBe(200);
+        expect(purged).toEqual([[`photo-${photo.id}`]]);
+        expect(await db().select().from(photos)).toHaveLength(0);
+        expect(console.error).toHaveBeenCalled();
+      });
     });
   });
 

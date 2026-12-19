@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { db } from '@/db/client';
 import { albums, photos } from '@/db/schema';
 import { nextPhotoOrder } from '@/lib/albums';
+import { purgePhotos } from '@/lib/cdn-purge';
 import { PhotoSettings, missingGear } from '@/lib/gear';
 import { fail, json, readJson } from '@/lib/http';
 import { deletePhotoFiles } from '@/lib/storage';
@@ -50,6 +51,8 @@ export const PATCH: APIRoute = async ({ params, request }) => {
     .set({ ...changes, ...(sortOrder !== undefined ? { sortOrder } : {}) })
     .where(eq(photos.id, current.id))
     .returning();
+  // Hidden, or moved into an album that may be hidden: drop the CDN's copies (R-3).
+  if (changes.published === false || sortOrder !== undefined) await purgePhotos([current.id]);
   return json(photo);
 };
 
@@ -65,5 +68,6 @@ export const DELETE: APIRoute = async ({ params }) => {
     .set({ coverPhotoId: null })
     .where(and(eq(albums.id, photo.albumId), eq(albums.coverPhotoId, photo.id)));
   await db().delete(photos).where(eq(photos.id, photo.id));
+  await purgePhotos([photo.id]);
   return json({ ok: true });
 };
