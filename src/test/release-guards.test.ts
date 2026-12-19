@@ -6,6 +6,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { SECURITY_HEADERS } from '@/middleware';
 import { runSmoke } from '../../scripts/lib/smoke.mjs';
+import { cspProblems } from '../../scripts/lib/csp-check.mjs';
+import { cspHash, JS_FLAG_HASH, JS_FLAG_SCRIPT } from '@/lib/inline-scripts.mjs';
 
 describe('vercel.json', () => {
   it('gives prerendered pages the same security headers as the middleware', () => {
@@ -14,6 +16,51 @@ describe('vercel.json', () => {
     };
     const all = config.headers.find((h) => h.source === '/(.*)');
     expect(Object.fromEntries(all!.headers.map((h) => [h.key, h.value]))).toEqual(SECURITY_HEADERS);
+  });
+});
+
+describe('script Content-Security-Policy (R-1)', () => {
+  const meta = (scriptSrc: string) =>
+    `<meta http-equiv="content-security-policy" content="${scriptSrc}; style-src 'self'">`;
+  const flag = `<script>${JS_FLAG_SCRIPT}</script>`;
+  const self = "script-src 'self'";
+
+  it('allows the inline head script by the hash astro.config.mjs uses', () => {
+    expect(JS_FLAG_HASH).toBe(cspHash(JS_FLAG_SCRIPT));
+    expect(cspProblems(meta(`${self} '${JS_FLAG_HASH}'`) + flag)).toEqual([]);
+  });
+
+  it('ignores data blocks and external scripts', () => {
+    const data = '<script type="application/ld+json">{"a":1}</script>';
+    const external = '<script type="module" src="/_astro/a.js"></script>';
+    expect(cspProblems(meta(self) + data + external)).toEqual([]);
+  });
+
+  it('reports a missing policy, unsafe-inline and an unhashed inline script', () => {
+    expect(cspProblems('<p>hi</p>')).toEqual([
+      "no script-src in the page's Content-Security-Policy",
+    ]);
+    expect(cspProblems(meta(`${self} 'unsafe-inline'`))).toEqual([
+      "script-src allows 'unsafe-inline'",
+    ]);
+    expect(cspProblems(meta(self) + '<script>alert(1)</script>')).toEqual([
+      'inline script not allowed by the CSP: alert(1)',
+    ]);
+  });
+
+  it('reads a policy sent as a header, as on server-rendered pages', () => {
+    const header = `frame-ancestors 'none'; ${self} '${JS_FLAG_HASH}'`;
+    expect(cspProblems(flag, header)).toEqual([]);
+    expect(cspProblems(flag, "frame-ancestors 'none'")).toEqual([
+      "no script-src in the page's Content-Security-Policy",
+    ]);
+    // With two policies, each one has to allow the script.
+    expect(cspProblems(meta(`${self} '${JS_FLAG_HASH}'`) + flag, self)).toHaveLength(1);
+  });
+
+  it('reads the policy when the attribute quotes are HTML-escaped', () => {
+    const escaped = meta(`${self} '${JS_FLAG_HASH}'`).replaceAll("'", '&#39;');
+    expect(cspProblems(escaped + flag)).toEqual([]);
   });
 });
 
@@ -36,7 +83,10 @@ describe('production smoke checks', () => {
       const page = (body: string, status = 200) => new Response(body, { status, headers: secure });
       if (path === '/')
         return page(
-          '<title>OneSmallPhoto</title><link rel="canonical" href="https://photo.onesmall.company/">',
+          `<meta http-equiv="content-security-policy" content="script-src '${JS_FLAG_HASH}'">` +
+            '<title>OneSmallPhoto</title>' +
+            '<link rel="canonical" href="https://photo.onesmall.company/">' +
+            `<script>${JS_FLAG_SCRIPT}</script>`,
         );
       if (path === '/portfolio') return page(`<a href="/portfolio/dusty"><img src="${photo}"></a>`);
       if (path === '/portfolio/dusty')

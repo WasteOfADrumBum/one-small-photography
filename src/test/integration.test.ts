@@ -13,7 +13,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import reactRenderer from '@astrojs/react/server.js';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/client';
 import { albums, messages, photos, rateLimits, sessions, users, type User } from '@/db/schema';
 import {
@@ -44,6 +44,10 @@ import { assertEmpty, createBackup, restoreBackup } from '../../scripts/lib/back
 import { applyMigrations, openDatabase } from '../../scripts/lib/db.mjs';
 import { assertDisposableDatabaseUrl } from '../../scripts/lib/test-safety.mjs';
 import { JPEG_WITH_GPS } from './fixtures/images';
+
+// Each password check is a real scrypt at OWASP's cost (about a third of a second),
+// and some tests here make several.
+vi.setConfig({ testTimeout: 20_000 });
 
 const url = process.env.TEST_DATABASE_URL;
 // These tests empty every table: refuse anything but a Postgres on this machine.
@@ -118,6 +122,7 @@ function uploadForm(title: string, extra: Record<string, string> = {}) {
 describe.skipIf(!url)('with a database', () => {
   let storage: string;
   let admin: User;
+  let adminHash: string;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
@@ -126,6 +131,7 @@ describe.skipIf(!url)('with a database', () => {
     const pool = new pg.Pool({ connectionString: url });
     await migrate(drizzle(pool), { migrationsFolder: './drizzle' });
     await pool.end();
+    adminHash = await hashPassword('a long enough password');
   });
 
   afterAll(async () => {
@@ -140,7 +146,7 @@ describe.skipIf(!url)('with a database', () => {
       .insert(users)
       .values({
         email: 'admin@example.com',
-        passwordHash: await hashPassword('a long enough password'),
+        passwordHash: adminHash,
       })
       .returning()) as [User];
   });
@@ -256,6 +262,25 @@ describe.skipIf(!url)('with a database', () => {
         await db().update(rateLimits).set({ windowStart: longAgo });
         expect((await attemptLogin('admin@example.com', right, '203.0.113.9')).ok).toBe(true);
       });
+    });
+
+    it('upgrades a hash made at the old scrypt cost on the next good sign-in only', async () => {
+      // 'a long enough password' hashed the old way: N=2^14 and no stored parameters.
+      const legacy =
+        'scrypt$00112233445566778899aabbccddeeff$' +
+        '7dd63c2a3147d679a4ff974fa77f6c1d0fb26b98b2f3f2f86ff913b6ad34c417' +
+        'af4d3c6ceb2130236fea0d6f85daa9300546790c6b2cd2fc52aaad54f3ae8856';
+      await db().update(users).set({ passwordHash: legacy });
+      const stored = async () => (await db().select().from(users))[0]!.passwordHash;
+
+      expect((await attemptLogin('admin@example.com', 'a wrong password')).ok).toBe(false);
+      expect(await stored()).toBe(legacy);
+
+      expect((await attemptLogin('admin@example.com', 'a long enough password')).ok).toBe(true);
+      const upgraded = await stored();
+      expect(upgraded).toMatch(/^scrypt\$N=131072,r=8,p=1\$/);
+      expect((await attemptLogin('admin@example.com', 'a long enough password')).ok).toBe(true);
+      expect(await stored()).toBe(upgraded);
     });
 
     it('ignores a made-up or expired session cookie', async () => {

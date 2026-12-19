@@ -12,6 +12,7 @@ Requirements, evidence and score: [CI-CD-EVIDENCE.md](CI-CD-EVIDENCE.md).
 | `ci.yml` "CI"          | every pull request, push to `main`, merge queue, by hand        | everything below, ending in the one required check, **CI gate** |
 | `production-smoke.yml` | each successful production deployment, daily 13:17 UTC, by hand | read-only HTTP and browser checks of the live site; alert issue |
 | `browsers.yml`         | weekly (Monday 09:41 UTC), by hand                              | the full browser suite in Firefox and WebKit; alert issue       |
+| `db-backup.yml`        | weekly (Monday 08:23 UTC), by hand                              | encrypted database backup artifact (docs/backup-restore.md)     |
 | Dependabot             | weekly                                                          | grouped npm and GitHub Actions update pull requests, through CI |
 
 ### CI jobs
@@ -44,8 +45,10 @@ is `LICENSE` (`scripts/ci/classify-changes.mjs`). Anything else counts as code.
   version and SHA-256. Dependabot proposes updates.
 - Default permission is `contents: read`. Only CodeQL can write security results, and only the
   alert steps can write issues.
-- No workflow uses a secret. CI never sees production credentials; pull request code runs
-  only with the read-only token. Checkouts do not keep the token (`persist-credentials: false`).
+- Only `db-backup.yml` uses a secret: a read-only database role (it refuses one that can write),
+  on schedule or by hand from `main`, never on pull requests. Its only upload is the backup
+  encrypted to the owner's public key. CI never sees production credentials; pull request code
+  runs only with the read-only token. Checkouts do not keep the token (`persist-credentials: false`).
 - Untrusted values (branch names, deployment fields) reach scripts only through environment
   variables, never inside `run:` text. zizmor checks this.
 - Every job has a timeout. Pull request runs are cancelled when a newer push replaces them;

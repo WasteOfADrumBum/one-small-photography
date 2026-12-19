@@ -36,7 +36,9 @@ clears any lockout and signs out every session. Log in at `/login`.
 - If you only hit the 5-try limit, waiting 15 minutes also works. Five misses stop only the
   network they came from; the whole account locks for 15 minutes only after 25 misses in 15
   minutes from several places at once. The reset clears both.
-- The script uses the same password hashing as the site (a test checks they agree).
+- The script uses the same password hashing as the site (a test checks they agree): scrypt at
+  OWASP's cost (N=2^17, r=8, p=1), with the cost stored in the hash. Hashes made before
+  2026-12-19 (N=2^14) still work and are re-hashed at the new cost on the next good sign-in.
 
 Last resort (no Node handy): in the Neon SQL editor run
 `delete from sessions; delete from users;`, make sure `SETUP_TOKEN` is set in Vercel, and visit
@@ -49,7 +51,11 @@ so nothing else is lost.
 restore the production branch to any moment from the Neon console (**Branches → production →
 Restore**), or create a branch from a past time to look first. Older than 6 hours: use a backup file.
 
-**Your own backup file (do this monthly and before risky changes):**
+**Weekly encrypted backup (GitHub Actions):** once set up, a workflow saves an age-encrypted
+backup every Monday and keeps the last 8. Setup, download and the restore drill:
+[backup-restore.md](backup-restore.md).
+
+**Your own backup file (do this monthly until the weekly backup is set up, and before risky changes):**
 
 ```sh
 DATABASE_URL='<production URL>' node scripts/db-backup.mjs ~/Backups/onesmallphoto-db-$(date +%F).json
