@@ -12,6 +12,7 @@ on free tiers with no card on file.
 - [docs/CI-CD.md](docs/CI-CD.md): checks, merge gate, deployment smoke and alerts.
 - [docs/TESTING.md](docs/TESTING.md): running every check locally, and the test safety rules.
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): migrations, preview isolation, rolling back.
+- [SECURITY.md](SECURITY.md): how to report a security problem privately.
 
 ## Stack
 
