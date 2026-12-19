@@ -30,3 +30,6 @@ OneSmallPhoto-Backups/
 /test-results/
 /playwright-report/
 /blob-report/
+
+# ModsPack reports (CI uploads them as an artifact)
+.modspack/reports/

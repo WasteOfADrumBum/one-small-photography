@@ -5,7 +5,7 @@ import astro from 'eslint-plugin-astro';
 import globals from 'globals';
 
 export default defineConfig(
-  { ignores: ['dist/', '.vercel/', '.astro/', 'node_modules/'] },
+  { ignores: ['dist/', '.vercel/', '.astro/', 'node_modules/', 'modspack.config.json'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   astro.configs.recommended,
