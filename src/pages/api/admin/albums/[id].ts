@@ -6,6 +6,7 @@ import { albums, photos } from '@/db/schema';
 import { getAlbumWithPhotos, uniqueSlug } from '@/lib/albums';
 import { AlbumTags } from '@/lib/album-tag-schema';
 import { fail, json, readJson } from '@/lib/http';
+import { purgePhotos } from '@/lib/cdn-purge';
 import { deletePhotoFiles } from '@/lib/storage';
 
 export const prerender = false;
@@ -51,6 +52,14 @@ export const PATCH: APIRoute = async ({ params, request }) => {
     })
     .where(eq(albums.id, albumId.data))
     .returning();
+  if (album && changes.published === false) {
+    // A hidden album hides its photos: drop the CDN's copies of every one (R-3).
+    const inAlbum = await db()
+      .select({ id: photos.id })
+      .from(photos)
+      .where(eq(photos.albumId, album.id));
+    await purgePhotos(inAlbum.map((p) => p.id));
+  }
   return album ? json(album) : fail('Not found.', 404);
 };
 
@@ -63,5 +72,6 @@ export const DELETE: APIRoute = async ({ params }) => {
     .where(eq(photos.albumId, albumId.data));
   for (const photo of albumPhotos) await deletePhotoFiles(photo.id, photo.format);
   await db().delete(albums).where(eq(albums.id, albumId.data));
+  await purgePhotos(albumPhotos.map((p) => p.id));
   return json({ ok: true });
 };

@@ -40,6 +40,15 @@ Priority: **P1** do next, **P2** worthwhile, **P3** nice to have.
   minute; integration test covers the purge call; a purge failure is logged and doesn't block
   the admin action.
 - **Dependencies:** a Vercel token with cache-purge scope stored in Vercel env vars.
+- **Status (2026-12-19): built, dormant until the token is set.** Published photo responses
+  carry `Vercel-Cache-Tag: photo-<id>`; hiding or deleting a photo, moving it to another album,
+  and hiding or deleting an album call Vercel's `dangerously-delete-by-tags` endpoint for those
+  tags (delete, not invalidate, so the next request gets the 404 instead of one last stale
+  copy). Without `VERCEL_PURGE_TOKEN` it logs "CDN purge skipped" and the admin action carries
+  on; a failed purge is logged and never blocks. Unit and integration tests mock the API. Left:
+  the owner adds the token (docs/RECOVERY.md section 6 covers rotating it), then checks once that
+  a hidden photo's URL answers 404. Browsers that already loaded a photo may keep their own copy
+  for up to a day (`max-age=86400`); only the CDN copy can be purged.
 
 ## R-4 Photo bucket backup and version safety net (P2)
 

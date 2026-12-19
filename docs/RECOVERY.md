@@ -206,6 +206,7 @@ Rotate in this order, updating each value in Vercel (Production) and redeploying
 2. Backblaze: create a new application key limited to the bucket, delete the old one; update
    `B2_KEY_ID` and `B2_APPLICATION_KEY`.
 3. Resend: create a new sending key, delete the old; update `RESEND_API_KEY`.
+   Vercel (if set): create a new access token, delete the old; update `VERCEL_PURGE_TOKEN`.
 4. Sign out everywhere: run the password reset in section 1 (it ends every session).
 
 ## 7. Monitoring

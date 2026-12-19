@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db/client';
 import { albums, photos } from '@/db/schema';
+import { photoCacheTag } from '@/lib/cdn-purge';
 import { getPhoto, isPhotoSize, photoKey } from '@/lib/storage';
 import { copyrightXmp, embedXmp } from '@/lib/xmp';
 
@@ -17,7 +18,8 @@ const xmp = copyrightXmp();
 
 /**
  * Streams a photo from the private B2 bucket. Published photos are cached on
- * Vercel's CDN, so B2 is only read once per photo size per cache period.
+ * Vercel's CDN, so B2 is only read once per photo size per cache period; hiding
+ * or deleting one purges those copies by its cache tag.
  * Hidden photos are only shown to you while logged in. Each file goes out with
  * the copyright tags from `copyright.ts` embedded (see `xmp.ts`).
  */
@@ -43,12 +45,13 @@ export const GET: APIRoute = async ({ params, locals }) => {
   const file = await getPhoto(photoKey(id.data, match[1], row.format));
   if (!file) return notFound();
 
-  return new Response(embedXmp(file.body, row.format, xmp) as BodyInit, {
-    headers: {
-      'Content-Type': file.contentType,
-      'Cache-Control': isPublic
-        ? 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400'
-        : 'private, no-store',
-    },
-  });
+  const headers: Record<string, string> = {
+    'Content-Type': file.contentType,
+    'Cache-Control': isPublic
+      ? 'public, max-age=86400, s-maxage=2592000, stale-while-revalidate=86400'
+      : 'private, no-store',
+  };
+  // Lets hiding or deleting the photo drop every cached size at once (src/lib/cdn-purge.ts).
+  if (isPublic) headers['Vercel-Cache-Tag'] = photoCacheTag(id.data);
+  return new Response(embedXmp(file.body, row.format, xmp) as BodyInit, { headers });
 };
