@@ -6,8 +6,10 @@ const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 /**
  * Sent with every page the server renders: no framing (clickjacking), no MIME sniffing.
  * The CSP also blocks plugins, <base> hijacking and forms posting off-site, which would
- * limit the damage if markup ever slipped through. Scripts aren't restricted yet: Astro
- * inlines some of its own, so that needs hashes first.
+ * limit the damage if markup ever slipped through. Scripts are restricted by the CSP
+ * Astro writes into each page as a <meta> tag (security.csp in astro.config.mjs), because
+ * only Astro knows the hashes of its own scripts; a <meta> CSP can't set frame-ancestors,
+ * so that part stays here.
  */
 export const SECURITY_HEADERS = {
   'Content-Security-Policy':
@@ -16,6 +18,17 @@ export const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
 } as const;
+
+/** One policy holding both sets of directives; ours wins where both name the same one. */
+export function mergeCsp(existing: string, ours: string): string {
+  const name = (d: string) => d.trim().split(/\s+/)[0]?.toLowerCase();
+  const mine = new Set(ours.split(';').map(name));
+  const kept = existing
+    .split(';')
+    .map((d) => d.trim())
+    .filter((d) => d && !mine.has(name(d)));
+  return [...kept, ours].join('; ');
+}
 
 const isProtected = (path: string) =>
   path === '/admin' || path.startsWith('/admin/') || path.startsWith('/api/admin/');
@@ -44,7 +57,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const response = await next();
   try {
-    for (const [name, value] of Object.entries(SECURITY_HEADERS)) response.headers.set(name, value);
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
+      // If Astro ever sends its script policy as a header instead of a <meta> tag, keep it.
+      const existing = name === 'Content-Security-Policy' ? response.headers.get(name) : null;
+      response.headers.set(name, existing ? mergeCsp(existing, value) : value);
+    }
     if (isProtected(pathname)) response.headers.set('Cache-Control', 'private, no-store');
   } catch {
     // Some responses (redirects made with Response.redirect) have read-only headers.

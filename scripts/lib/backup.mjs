@@ -6,8 +6,11 @@ export const BACKUP_VERSION = 1;
 
 /** Tables in the order they must be restored (parents before children). */
 export const BACKUP_TABLES = ['users', 'cameras', 'lenses', 'albums', 'photos', 'messages'];
-/** Logins are not backed up: a restored site asks you to log in again. */
-export const SKIPPED_TABLES = ['sessions'];
+/**
+ * Logins are not backed up: a restored site asks you to log in again. Neither are the
+ * short-lived rate-limit counters (ROADMAP R-7).
+ */
+export const SKIPPED_TABLES = ['sessions', 'rate_limits'];
 
 const quote = (name) => `"${name.replace(/"/g, '""')}"`;
 

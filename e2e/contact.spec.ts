@@ -20,6 +20,12 @@ async function fill(page: Page, name: string, email: string, body: string) {
   await page.getByLabel('Message').fill(body);
 }
 
+// Every test here sends from the same address; the per-visitor hourly limit (R-7) is
+// tested in src/test/integration.test.ts, so start each test with a clean count.
+test.beforeEach(async () => {
+  await query("delete from rate_limits where key like 'contact:%'");
+});
+
 const messagesFrom = (email: string) =>
   query<{ name: string; body: string }>('select name, body from messages where email = $1', [
     email,

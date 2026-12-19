@@ -12,6 +12,7 @@ vi.mock('@/lib/messages', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/messages')>()),
   addMessage,
   tooManyRecent: async () => false,
+  visitorOverLimit: async () => false,
 }));
 vi.mock('@/lib/notify', () => ({ notifyNewMessage }));
 
