@@ -14,6 +14,7 @@ export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
   email: text('email').notNull().unique(),
   passwordHash: text('password_hash').notNull(),
+  /** Not counted since R-7 (failures live in rate_limits); kept so older releases still run. */
   failedLogins: integer('failed_logins').notNull().default(0),
   lockedUntil: timestamp('locked_until', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
@@ -110,6 +111,21 @@ export const messages = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index('messages_created_at_idx').on(t.createdAt)],
+);
+
+/**
+ * Short-lived counters for per-visitor and per-account limits (ROADMAP R-7). `key` is a
+ * bucket name and a keyed hash of the visitor's network address, never the address
+ * itself. Rows older than a day are pruned as new ones are counted; not backed up.
+ */
+export const rateLimits = pgTable(
+  'rate_limits',
+  {
+    key: text('key').primaryKey(),
+    count: integer('count').notNull().default(0),
+    windowStart: timestamp('window_start', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('rate_limits_window_start_idx').on(t.windowStart)],
 );
 
 export const albumsRelations = relations(albums, ({ many }) => ({

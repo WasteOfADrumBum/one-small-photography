@@ -2,6 +2,7 @@ import { count, desc, eq, gt } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '@/db/client';
 import { messages, type Message } from '@/db/schema';
+import { countHit, visitorKey } from '@/lib/rate-limit';
 
 export const NewMessage = z.object({
   name: z.string().trim().min(1, 'Add your name.').max(120),
@@ -21,6 +22,18 @@ export async function tooManyRecent(): Promise<boolean> {
     .from(messages)
     .where(gt(messages.createdAt, since));
   return (row?.n ?? 0) >= HOURLY_LIMIT;
+}
+
+/** Most notes one visitor (network address) may send in an hour; the sitewide cap still applies. */
+const HOURLY_LIMIT_PER_VISITOR = 5;
+
+/**
+ * Counts a note from this visitor and says whether it's over their hourly limit. Called
+ * only for notes that would be saved, so honeypot hits and typos don't use it up.
+ */
+export async function visitorOverLimit(address: string | undefined): Promise<boolean> {
+  const sent = await countHit('contact', visitorKey(address), 60 * 60 * 1000);
+  return sent > HOURLY_LIMIT_PER_VISITOR;
 }
 
 export async function addMessage(input: { name: string; email: string; body: string }) {

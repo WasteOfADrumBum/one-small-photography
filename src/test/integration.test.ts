@@ -13,9 +13,9 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';
 import reactRenderer from '@astrojs/react/server.js';
 import { experimental_AstroContainer as AstroContainer } from 'astro/container';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db/client';
-import { albums, messages, photos, sessions, users, type User } from '@/db/schema';
+import { albums, messages, photos, rateLimits, sessions, users, type User } from '@/db/schema';
 import {
   listPublishedAlbums,
   getPublishedAlbumBySlug,
@@ -45,6 +45,10 @@ import { applyMigrations, openDatabase } from '../../scripts/lib/db.mjs';
 import { assertDisposableDatabaseUrl } from '../../scripts/lib/test-safety.mjs';
 import { JPEG_WITH_GPS } from './fixtures/images';
 
+// Each password check is a real scrypt at OWASP's cost (about a third of a second),
+// and some tests here make several.
+vi.setConfig({ testTimeout: 20_000 });
+
 const url = process.env.TEST_DATABASE_URL;
 // These tests empty every table: refuse anything but a Postgres on this machine.
 if (url) assertDisposableDatabaseUrl(url);
@@ -72,7 +76,14 @@ function call(
     method = 'GET',
     body,
     user = null,
-  }: { params?: Record<string, string>; method?: string; body?: unknown; user?: User | null } = {},
+    ip,
+  }: {
+    params?: Record<string, string>;
+    method?: string;
+    body?: unknown;
+    user?: User | null;
+    ip?: string;
+  } = {},
 ) {
   const init: RequestInit = { method };
   if (body instanceof FormData) init.body = body;
@@ -80,7 +91,12 @@ function call(
     init.body = JSON.stringify(body);
     init.headers = { 'Content-Type': 'application/json' };
   }
-  const context = { params, request: new Request(ORIGIN, init), locals: { user } };
+  const context = {
+    params,
+    request: new Request(ORIGIN, init),
+    locals: { user },
+    clientAddress: ip,
+  };
   return Promise.resolve(handler!(context as never));
 }
 
@@ -106,6 +122,7 @@ function uploadForm(title: string, extra: Record<string, string> = {}) {
 describe.skipIf(!url)('with a database', () => {
   let storage: string;
   let admin: User;
+  let adminHash: string;
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
@@ -114,6 +131,7 @@ describe.skipIf(!url)('with a database', () => {
     const pool = new pg.Pool({ connectionString: url });
     await migrate(drizzle(pool), { migrationsFolder: './drizzle' });
     await pool.end();
+    adminHash = await hashPassword('a long enough password');
   });
 
   afterAll(async () => {
@@ -122,13 +140,13 @@ describe.skipIf(!url)('with a database', () => {
 
   beforeEach(async () => {
     await db().execute(
-      sql`truncate ${messages}, ${photos}, ${albums}, ${sessions}, ${users}, cameras, lenses cascade`,
+      sql`truncate ${messages}, ${photos}, ${albums}, ${sessions}, ${users}, cameras, lenses, rate_limits cascade`,
     );
     [admin] = (await db()
       .insert(users)
       .values({
         email: 'admin@example.com',
-        passwordHash: await hashPassword('a long enough password'),
+        passwordHash: adminHash,
       })
       .returning()) as [User];
   });
@@ -185,7 +203,7 @@ describe.skipIf(!url)('with a database', () => {
       });
     });
 
-    it('locks the account after five misses, even for the right password', async () => {
+    it('stops one visitor after five misses, even for the right password', async () => {
       for (let i = 0; i < 4; i++)
         expect((await attemptLogin('admin@example.com', 'x')).ok).toBe(false);
       expect(await attemptLogin('admin@example.com', 'x')).toEqual({ ok: false, reason: 'locked' });
@@ -193,6 +211,76 @@ describe.skipIf(!url)('with a database', () => {
         ok: false,
         reason: 'locked',
       });
+    });
+
+    describe('per-visitor limits (R-7)', () => {
+      const right = 'a long enough password';
+      const miss = (ip: string, email = 'admin@example.com') => attemptLogin(email, 'nope', ip);
+
+      it("one visitor's misses don't lock out another visitor", async () => {
+        for (let i = 0; i < 4; i++) expect(await miss('203.0.113.7')).toMatchObject({ ok: false });
+        expect(await miss('203.0.113.7')).toEqual({ ok: false, reason: 'locked' });
+        expect(await attemptLogin('admin@example.com', right, '203.0.113.7')).toEqual({
+          ok: false,
+          reason: 'locked',
+        });
+        expect((await attemptLogin('admin@example.com', right, '198.51.100.9')).ok).toBe(true);
+        // Nothing in the table holds the address itself.
+        const keys = (await db().select().from(rateLimits)).map((r) => r.key).join(' ');
+        expect(keys).not.toContain('203.0.113.7');
+      });
+
+      it('counts misses on unknown emails, and an IPv6 visitor by its /64', async () => {
+        for (let i = 1; i <= 5; i++) await miss(`2001:db8:1:2::${i}`, 'nobody@example.com');
+        expect(await attemptLogin('admin@example.com', right, '2001:db8:1:2::99')).toEqual({
+          ok: false,
+          reason: 'locked',
+        });
+        expect((await attemptLogin('admin@example.com', right, '2001:db8:1:3::1')).ok).toBe(true);
+      });
+
+      it('a good sign-in clears that visitor', async () => {
+        for (let i = 0; i < 4; i++) await miss('203.0.113.8');
+        expect((await attemptLogin('admin@example.com', right, '203.0.113.8')).ok).toBe(true);
+        for (let i = 0; i < 4; i++) expect(await miss('203.0.113.8')).toMatchObject({ ok: false });
+        expect((await attemptLogin('admin@example.com', right, '203.0.113.8')).ok).toBe(true);
+      });
+
+      it('still locks the account for everyone after 25 misses from several visitors', async () => {
+        for (let v = 1; v <= 5; v++) {
+          for (let i = 0; i < 5; i++) await miss(`192.0.2.${v}`);
+        }
+        expect(await attemptLogin('admin@example.com', right, '198.51.100.20')).toEqual({
+          ok: false,
+          reason: 'locked',
+        });
+      });
+
+      it('starts a count again once its window has passed', async () => {
+        for (let i = 0; i < 5; i++) await miss('203.0.113.9');
+        const longAgo = new Date(Date.now() - 16 * 60_000);
+        await db().update(rateLimits).set({ windowStart: longAgo });
+        expect((await attemptLogin('admin@example.com', right, '203.0.113.9')).ok).toBe(true);
+      });
+    });
+
+    it('upgrades a hash made at the old scrypt cost on the next good sign-in only', async () => {
+      // 'a long enough password' hashed the old way: N=2^14 and no stored parameters.
+      const legacy =
+        'scrypt$00112233445566778899aabbccddeeff$' +
+        '7dd63c2a3147d679a4ff974fa77f6c1d0fb26b98b2f3f2f86ff913b6ad34c417' +
+        'af4d3c6ceb2130236fea0d6f85daa9300546790c6b2cd2fc52aaad54f3ae8856';
+      await db().update(users).set({ passwordHash: legacy });
+      const stored = async () => (await db().select().from(users))[0]!.passwordHash;
+
+      expect((await attemptLogin('admin@example.com', 'a wrong password')).ok).toBe(false);
+      expect(await stored()).toBe(legacy);
+
+      expect((await attemptLogin('admin@example.com', 'a long enough password')).ok).toBe(true);
+      const upgraded = await stored();
+      expect(upgraded).toMatch(/^scrypt\$N=131072,r=8,p=1\$/);
+      expect((await attemptLogin('admin@example.com', 'a long enough password')).ok).toBe(true);
+      expect(await stored()).toBe(upgraded);
     });
 
     it('ignores a made-up or expired session cookie', async () => {
@@ -486,6 +574,18 @@ describe.skipIf(!url)('with a database', () => {
       const res = await send({ ...note, email: 'nope' });
       expect(res.status).toBe(400);
       expect(await res.json()).toEqual({ error: 'That email address does not look right.' });
+    });
+
+    it('takes five notes an hour from one visitor, and still takes them from others', async () => {
+      const from = (ip: string) => call(contactRoute.POST, { method: 'POST', body: note, ip });
+      for (let i = 0; i < 5; i++) expect((await from('203.0.113.7')).status).toBe(201);
+      const refused = await from('203.0.113.7');
+      expect(refused.status).toBe(429);
+      expect(await refused.json()).toEqual({
+        error: "You've sent a few notes already. Try again in an hour.",
+      });
+      expect((await from('198.51.100.9')).status).toBe(201);
+      expect(await db().select().from(messages)).toHaveLength(6);
     });
 
     it('stops taking notes after 20 in an hour', async () => {

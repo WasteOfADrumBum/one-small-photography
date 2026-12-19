@@ -174,13 +174,24 @@ test.describe('signing in', () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
-  test('five misses lock the account, even against the right password', async ({ page }) => {
-    const email = `locked-${Date.now()}@e2e.test`;
-    await addUser(email, 'the right password here');
-    for (let i = 0; i < 5; i++) await signIn(page, email, `wrong password ${i}`);
-    await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 15 minutes.');
-    await signIn(page, email, 'the right password here');
-    await expect(page.getByRole('alert')).toHaveText('Too many attempts. Try again in 15 minutes.');
+  test('five misses stop this visitor, even against the right password', async ({ page }) => {
+    // Every browser test signs in from the same address, so start and end with a clean count.
+    const clearLoginLimits = () => query("delete from rate_limits where key like 'login:%'");
+    await clearLoginLimits();
+    try {
+      const email = `locked-${Date.now()}@e2e.test`;
+      await addUser(email, 'the right password here');
+      for (let i = 0; i < 5; i++) await signIn(page, email, `wrong password ${i}`);
+      await expect(page.getByRole('alert')).toHaveText(
+        'Too many attempts. Try again in 15 minutes.',
+      );
+      await signIn(page, email, 'the right password here');
+      await expect(page.getByRole('alert')).toHaveText(
+        'Too many attempts. Try again in 15 minutes.',
+      );
+    } finally {
+      await clearLoginLimits();
+    }
   });
 
   test('an expired session is sent back to the login, from pages and from the editor', async ({
