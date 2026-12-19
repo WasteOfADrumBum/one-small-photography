@@ -33,7 +33,9 @@ It asks for the new password twice (nothing shows as you type; at least 12 chara
 clears any lockout and signs out every session. Log in at `/login`.
 
 - Wrong email? It changes nothing and prints the account emails it found.
-- If you only hit the 5-try lockout, waiting 15 minutes also works.
+- If you only hit the 5-try limit, waiting 15 minutes also works. Five misses stop only the
+  network they came from; the whole account locks for 15 minutes only after 25 misses in 15
+  minutes from several places at once. The reset clears both.
 - The script uses the same password hashing as the site (a test checks they agree): scrypt at
   OWASP's cost (N=2^17, r=8, p=1), with the cost stored in the hash. Hashes made before
   2026-12-19 (N=2^14) still work and are re-hashed at the new cost on the next good sign-in.

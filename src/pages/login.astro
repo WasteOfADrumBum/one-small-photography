@@ -17,6 +17,7 @@ if (Astro.request.method === 'POST') {
   const result = await attemptLogin(
     String(form.get('email') ?? ''),
     String(form.get('password') ?? ''),
+    Astro.clientAddress,
   );
   if (result.ok) {
     await startSession(result.user.id, Astro.cookies);

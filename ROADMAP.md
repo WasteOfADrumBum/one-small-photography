@@ -91,6 +91,14 @@ Priority: **P1** do next, **P2** worthwhile, **P3** nice to have.
 - **Acceptance criteria:** one IP's failures don't lock out another; tests cover both limits;
   the existing caps still protect the free tiers.
 - **Dependencies:** none.
+- **Status (2026-12-19): built, awaiting merge.** A `rate_limits` table (migration 0004) holds
+  fixed-window counters keyed by a bucket and a keyed hash of the visitor's network (IPv4
+  address, or IPv6 /64), never the address; rows older than a day are pruned as new ones are
+  counted, and the table is left out of backups. Login: 5 misses in 15 minutes stop that visitor
+  (unknown emails count too; a good sign-in clears it). The account itself locks for 15 minutes
+  only after 25 misses in 15 minutes from anyone, so one visitor can't trigger it. Contact: 5
+  notes an hour per visitor, before the unchanged 20-an-hour sitewide cap. The owner reset
+  script clears the login counts.
 
 ## R-8 "Sign out everywhere" and session list in the admin (P3)
 
