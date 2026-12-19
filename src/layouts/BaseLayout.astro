@@ -4,6 +4,7 @@ import Nav from '@/components/Nav.astro';
 import Footer from '@/components/Footer.astro';
 import { site } from '@/lib/site';
 import { photoUrl } from '@/lib/photo-url';
+import { JS_FLAG_SCRIPT } from '@/lib/inline-scripts.mjs';
 
 interface Props {
   title?: string;
@@ -61,9 +62,8 @@ const shareImage = new URL(
     <meta name="twitter:title" content={pageTitle} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={shareImage} />
-    <script is:inline>
-      document.documentElement.classList.add('js');
-    </script>
+    {/* Allowed by its hash in astro.config.mjs (text in src/lib/inline-scripts.mjs). */}
+    <script is:inline set:html={JS_FLAG_SCRIPT} />
   </head>
   <body class="flex min-h-dvh flex-col">
     <a

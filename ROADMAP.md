@@ -17,6 +17,13 @@ Priority: **P1** do next, **P2** worthwhile, **P3** nice to have.
   release-guard tests cover the header; browser console shows no CSP violations on any page.
 - **Dependencies:** `vercel.json` static headers (this release); Astro CSP support for the
   Vercel adapter.
+- **Status (2026-12-19): built, awaiting merge and a production check.** `security.csp` in
+  `astro.config.mjs` writes a `<meta>` CSP into every page: `script-src 'self'` plus hashes, no
+  `'unsafe-inline'` (styles keep it; they can't run code). The one inline script's hash comes from
+  `src/lib/inline-scripts.mjs`. The framing rules stay in the HTTP header, since a `<meta>` CSP
+  can't carry `frame-ancestors`. Checks: `check-build-output.mjs` verifies every prerendered page,
+  browser tests tour public and admin pages for violations, and the production smoke checks the
+  home page's policy. Left: confirm the post-deploy browser smoke passes on production.
 
 ## R-2 Scheduled encrypted off-site database backup (P1)
 
