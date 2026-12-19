@@ -16,8 +16,8 @@ export function hashPassword(password) {
 }
 
 /**
- * Sets a new password for the account with this email, clears any lockout and
- * signs out every existing session. Returns false when no account has that email.
+ * Sets a new password for the account with this email, clears any lockout (and the
+ * per-visitor sign-in counts) and signs out every existing session. Returns false when no account has that email.
  */
 export async function resetAdminPassword(db, email, password) {
   if (password.length < MIN_PASSWORD_LENGTH) {
@@ -30,5 +30,10 @@ export async function resetAdminPassword(db, email, password) {
   );
   if (rows.length === 0) return false;
   await db.query(`delete from sessions where user_id = $1`, [rows[0].id]);
+  // Sign-in limits (ROADMAP R-7) start over too, so the owner isn't kept waiting.
+  const [limits] = await db.query(`select to_regclass('public.rate_limits') as t`);
+  if (limits?.t) {
+    await db.query(`delete from rate_limits where key like 'login:%' or key like 'account:%'`);
+  }
   return true;
 }

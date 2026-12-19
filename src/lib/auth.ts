@@ -1,13 +1,21 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import type { AstroCookies } from 'astro';
-import { eq, lt, sql } from 'drizzle-orm';
+import { eq, lt } from 'drizzle-orm';
+import { clearHits, countHit, peekHits, visitorKey } from '@/lib/rate-limit';
 import { db } from '@/db/client';
 import { sessions, users, type User } from '@/db/schema';
 
 export const SESSION_COOKIE = 'osp_session';
 const SESSION_DAYS = 30;
-const MAX_FAILED_LOGINS = 5;
+/** Misses from one visitor (network address) before that visitor waits out the window. */
+const MAX_FAILED_LOGINS_PER_VISITOR = 5;
+/**
+ * Misses from everyone, within the window, before the account itself locks. Well above
+ * the per-visitor limit, so it takes several visitors at once to lock the owner out.
+ */
+const MAX_FAILED_LOGINS_PER_ACCOUNT = 25;
 const LOCKOUT_MINUTES = 15;
+const LOCKOUT_MS = LOCKOUT_MINUTES * 60_000;
 export const MIN_PASSWORD_LENGTH = 12;
 
 function scryptAsync(password: string, salt: Buffer): Promise<Buffer> {
@@ -41,8 +49,32 @@ export async function hasAnyUser(): Promise<boolean> {
 
 export type LoginResult = { ok: true; user: User } | { ok: false; reason: 'invalid' | 'locked' };
 
-/** Checks a password, locking the account for a while after repeated failures. */
-export async function attemptLogin(email: string, password: string): Promise<LoginResult> {
+/**
+ * Checks a sign-in from one visitor (their network address, as Astro reports it).
+ * A visitor with five misses in 15 minutes is refused before any password check,
+ * whatever account they try; a good sign-in clears their count.
+ */
+export async function attemptLogin(
+  email: string,
+  password: string,
+  address?: string,
+): Promise<LoginResult> {
+  const visitor = visitorKey(address);
+  if ((await peekHits('login', visitor, LOCKOUT_MS)) >= MAX_FAILED_LOGINS_PER_VISITOR)
+    return { ok: false, reason: 'locked' };
+  const result = await checkPassword(email, password);
+  if (result.ok) {
+    await clearHits('login', visitor);
+    return result;
+  }
+  // A sign-in refused because the whole account is locked isn't this visitor's miss.
+  if (result.reason === 'locked') return result;
+  const misses = await countHit('login', visitor, LOCKOUT_MS);
+  return misses >= MAX_FAILED_LOGINS_PER_VISITOR ? { ok: false, reason: 'locked' } : result;
+}
+
+/** Checks a password, locking the account for a while after many failures from anyone. */
+async function checkPassword(email: string, password: string): Promise<LoginResult> {
   const [user] = await db()
     .select()
     .from(users)
@@ -57,18 +89,16 @@ export async function attemptLogin(email: string, password: string): Promise<Log
   if (user.lockedUntil && user.lockedUntil > new Date()) return { ok: false, reason: 'locked' };
 
   if (!(await verifyPassword(password, user.passwordHash))) {
-    // Increment in the database so parallel guesses can't each write back the same stale count.
-    const [counted] = await db()
-      .update(users)
-      .set({ failedLogins: sql`${users.failedLogins} + 1` })
-      .where(eq(users.id, user.id))
-      .returning({ failedLogins: users.failedLogins });
-    const locked = (counted?.failedLogins ?? 0) >= MAX_FAILED_LOGINS;
+    // Counted in the database, in a window, so parallel guesses can't each write back the
+    // same stale count and old misses don't add up to a lock days later.
+    const misses = await countHit('account', user.id, LOCKOUT_MS);
+    const locked = misses >= MAX_FAILED_LOGINS_PER_ACCOUNT;
     if (locked) {
       await db()
         .update(users)
-        .set({ failedLogins: 0, lockedUntil: new Date(Date.now() + LOCKOUT_MINUTES * 60_000) })
+        .set({ failedLogins: 0, lockedUntil: new Date(Date.now() + LOCKOUT_MS) })
         .where(eq(users.id, user.id));
+      await clearHits('account', user.id);
     }
     return { ok: false, reason: locked ? 'locked' : 'invalid' };
   }
