@@ -16,14 +16,35 @@ export function initMotion(): void {
   gsap.ticker.add((time) => lenis.raf(time * 1000));
   gsap.ticker.lagSmoothing(0);
 
+  // Safety net: ScrollTrigger can miss scrolls it did not see through Lenis (WebKit with
+  // scrollIntoView, find-in-page, focus moving to a lower element). The browser's own
+  // IntersectionObserver plays any reveal that reaches the screen, so content never
+  // stays invisible.
+  const tweens = new WeakMap<Element, ReturnType<typeof gsap.to>>();
+  const observer =
+    'IntersectionObserver' in window
+      ? new IntersectionObserver(
+          (entries, self) => {
+            for (const entry of entries) {
+              if (!entry.isIntersecting) continue;
+              self.unobserve(entry.target);
+              tweens.get(entry.target)?.play();
+            }
+          },
+          { rootMargin: '0px 0px -15% 0px' },
+        )
+      : null;
+
   for (const el of gsap.utils.toArray<HTMLElement>('[data-reveal]')) {
-    gsap.to(el, {
+    const tween = gsap.to(el, {
       opacity: 1,
       y: 0,
       duration: 0.9,
       ease: 'power3.out',
       scrollTrigger: { trigger: el, start: 'top 85%' },
     });
+    tweens.set(el, tween);
+    observer?.observe(el);
   }
 
   // A reveal whose start the visitor can never scroll to (the last lines of a page, or a page
