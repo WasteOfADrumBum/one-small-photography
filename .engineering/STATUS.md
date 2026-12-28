@@ -1,4 +1,4 @@
-<!-- generated from .engineering/state.json (revision 14); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 15); edit state.json through a checkpoint, not this file -->
 
 # one-small-photography: development status
 
@@ -7,8 +7,8 @@ All values are **agent-reported**, not independently verified. Check GitHub befo
 - Milestone: Photography 1.0 released and owner-approved; maintenance
 - Active task: none recorded
 - Branch: `main`
-- Recorded commit: `3f1cc8d` on `main`
-- Last checkpoint: 2026-12-28T16:14:09Z by Claude Code
+- Recorded commit: `73ca896` on `main`
+- Last checkpoint: 2026-12-28T17:36:36Z by Claude Code (Claude Duet)
 
 ## Next action
 
@@ -20,6 +20,7 @@ Look into issue #66 (weekly Firefox/WebKit failure) and fix or document it. Owne
 - PR #80 (2026-12-23): patched domutils and postcss-selector-parser advisories
 - PR #81 (2026-12-26): product, design and threat model docs plus a verify skill
 - PR #82 (2026-12-28): minor and patch dependency group
+- PR #85 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added
 
 ## In progress
 
