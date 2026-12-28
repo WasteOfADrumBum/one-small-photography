@@ -3,3 +3,6 @@ dist
 .astro
 node_modules
 package-lock.json
+
+# Written by the Engineering Hub checkpoint CLI (JSON.stringify); formatting it here would fight every checkpoint.
+.engineering/state.json
