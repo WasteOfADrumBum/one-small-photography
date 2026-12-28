@@ -1,7 +1,7 @@
 {
   "stateVersion": 1,
-  "revision": 13,
-  "checkpointId": "album-tags-pr46-2026-11-13",
+  "revision": 14,
+  "checkpointId": "handoff-refresh-2026-12-28",
   "projectId": "one-small-photography",
   "repository": "https://github.com/WasteOfADrumBum/one-small-photography",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
@@ -11,26 +11,24 @@
   },
   "recorded": {
     "branch": "main",
-    "commit": "dcefd231ed9340cda9bb11824da59df32b4947e9",
-    "recordedAt": "2026-11-13T13:00:45Z"
+    "commit": "3f1cc8dc066686edc1b5f26cc7e804b63dd65f96",
+    "recordedAt": "2026-12-28T16:14:09Z"
   },
   "development": {
-    "milestone": "Photography release (owner decision pending in docs/RELEASE.md section 6)",
+    "milestone": "Photography 1.0 released and owner-approved; maintenance",
     "activeTask": null,
     "workingBranch": "main",
     "activePr": null,
     "lastCompleted": [
-      "CI/CD brought to the standard in docs/CI-CD.md: PR #30 (merged by Joshua Small as 97eaeb6) and follow-up PR #38 (merged as 7e05123); agent-reported score 92/100 in docs/CI-CD-EVIDENCE.md",
-      "CI: one required 'CI gate' over static checks, Vitest on Postgres 16, the real vercel-build on an empty database, Chromium browser suite, npm audit policy, gitleaks, CodeQL; about 2 minutes per PR (run https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42271118896)",
-      "Firefox and WebKit weekly: 56/56 each, 0 flaky (run https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42267842079); WebKit is served over HTTPS (E2E_HTTPS=1)",
-      "Production smoke on every production deployment, plus daily; alert issues labelled production-alert open and close automatically",
-      "Smoke after 7e05123 (run https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42271830897): HTTP checks 14/14; browser checks found Vercel Analytics script 404 on every public page",
-      "All photos view (/portfolio/all) is on main; the revision 12 record still listed its PR as open",
-      "PR #46 (owner request, 2026-11-12): album tags from a fixed list of 34 kinds of photography (src/lib/album-tags.ts); admin tag picker with removable chips in the album editor; tag filter with chips on /portfolio (any-match, state kept in ?tags=); migration 0003 adds albums.tags (jsonb, default []). Photos are not tagged. Squash-merged as dcefd23",
-      "Protect main ruleset imported from .github/rulesets/protect-main.json on 2026-11-12 (required check: CI gate)"
+      "Dec 2026 audit PRs merged: #68 CSP, #69 scrypt cost, #70 semver advisory, #72 per-IP caps, #73 CDN purge (dormant), #74 backups (dormant), #75 SECURITY.md",
+      "PR #80 (2026-12-23): patched domutils and postcss-selector-parser advisories",
+      "PR #81 (2026-12-26): product, design and threat model docs plus a verify skill",
+      "PR #82 (2026-12-28): minor and patch dependency group"
     ],
-    "inProgress": [],
-    "nextAction": "Joshua Small: tag the albums in the admin (the portfolio filter stays hidden until a visible album has a tag) and look at the admin tag picker, which no one has viewed in a browser. Owner items unchanged: Vercel Web Analytics on or off; release decision (docs/RELEASE.md section 6)."
+    "inProgress": [
+      "Issue #66: weekly Firefox/WebKit browser tests failed; open"
+    ],
+    "nextAction": "Look into issue #66 (weekly Firefox/WebKit failure) and fix or document it. Owner items below stay with Joshua Small."
   },
   "decisions": {
     "made": [
@@ -119,10 +117,9 @@
       "Release approval belongs to Joshua Small"
     ],
     "unresolved": [
-      "Keep or drop the proposed contact-page privacy sentence",
-      "Accept 30-day CDN copy of later-hidden photos for v1 (ROADMAP R-3) or prioritise the purge",
-      "Release approval and scope (docs/RELEASE.md section 6, owner)",
-      "Vercel Web Analytics: turn it on for the project, or remove webAnalytics from astro.config.mjs (owner)"
+      "Keep or drop the contact page privacy sentence (owner)",
+      "Vercel Web Analytics on or off (owner)",
+      "Contact form caps (5 per visitor, 20 per hour) once traffic is known"
     ]
   },
   "verification": {
@@ -219,18 +216,20 @@
   "handoff": {
     "lastAgent": {
       "tool": "Claude Code",
-      "model": "claude-fable-5-2"
+      "model": "claude-opus-5-5"
     },
-    "checkpointedAt": "2026-11-13T13:00:45Z",
+    "checkpointedAt": "2026-12-28T16:14:09Z",
     "unfinished": [
-      "Owner: tag albums in the admin; check the admin tag picker and the portfolio filter in a browser",
-      "Browser tests for the tag filter and the tag picker (seed a tagged album in e2e/seed.setup.ts)",
-      "Owner: Vercel Web Analytics on or off",
-      "Owner release decision (docs/RELEASE.md section 6)"
+      "Owner: set VERCEL_PURGE_TOKEN, BACKUP_DATABASE_URL and BACKUP_AGE_RECIPIENT in Vercel so CDN purge (R-3) and backups (R-2) switch on",
+      "Owner: tag albums in the admin so the portfolio tag filter shows",
+      "Owner: Vercel Web Analytics on, or remove webAnalytics from astro.config.mjs",
+      "Owner: keep or drop the contact page privacy sentence (docs/RELEASE.md)",
+      "Owner: screen reader and real-device pass (ROADMAP R-6)",
+      "css-what audit exception expires 2027-01-12; recheck then"
     ],
     "blockers": [],
-    "continuation": "PR #46 (album tags and portfolio filter) is merged as dcefd23 and production serves it; CI on main and the production smoke passed. The previous main (f118807) is kept on backup/main-2026-11-13-pre-pr46. Nothing is in progress. The owner's local checkout is on hero-logo-animation, 84 commits behind main when checked on 2026-11-12; expect conflicts in portfolio/index.astro if that branch is revived. Next: owner tags albums; then add browser tests for the filter. Do not record approval.",
+    "continuation": "Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md (threat model), .claude/skills/verify/SKILL.md. Protect main ruleset is active (checked 2026-12-28). Never run destructive tests against production.",
     "uncommittedWorkOutsideCheckpoint": "none",
-    "persistedBy": "github-api"
+    "persistedBy": "local-file"
   }
 }

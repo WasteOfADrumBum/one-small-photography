@@ -1,33 +1,29 @@
-<!-- generated from .engineering/state.json (revision 13); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 14); edit state.json through a checkpoint, not this file -->
 
 # one-small-photography: development status
 
 All values are **agent-reported**, not independently verified. Check GitHub before relying on them.
 
-- Milestone: Photography release (owner decision pending in docs/RELEASE.md section 6)
+- Milestone: Photography 1.0 released and owner-approved; maintenance
 - Active task: none recorded
 - Branch: `main`
-- Recorded commit: `dcefd23` on `main`
-- Last checkpoint: 2026-11-13T13:00:45Z by Claude Code
+- Recorded commit: `3f1cc8d` on `main`
+- Last checkpoint: 2026-12-28T16:14:09Z by Claude Code
 
 ## Next action
 
-Joshua Small: tag the albums in the admin (the portfolio filter stays hidden until a visible album has a tag) and look at the admin tag picker, which no one has viewed in a browser. Owner items unchanged: Vercel Web Analytics on or off; release decision (docs/RELEASE.md section 6).
+Look into issue #66 (weekly Firefox/WebKit failure) and fix or document it. Owner items below stay with Joshua Small.
 
 ## Completed
 
-- CI/CD brought to the standard in docs/CI-CD.md: PR #30 (merged by Joshua Small as 97eaeb6) and follow-up PR #38 (merged as 7e05123); agent-reported score 92/100 in docs/CI-CD-EVIDENCE.md
-- [withheld: possible sensitive data]
-- [withheld: possible sensitive data]
-- Production smoke on every production deployment, plus daily; alert issues labelled production-alert open and close automatically
-- [withheld: possible sensitive data]
-- All photos view (/portfolio/all) is on main; the revision 12 record still listed its PR as open
-- PR #46 (owner request, 2026-11-12): album tags from a fixed list of 34 kinds of photography (src/lib/album-tags.ts); admin tag picker with removable chips in the album editor; tag filter with chips on /portfolio (any-match, state kept in ?tags=); migration 0003 adds albums.tags (jsonb, default []). Photos are not tagged. Squash-merged as dcefd23
-- Protect main ruleset imported from .github/rulesets/protect-main.json on 2026-11-12 (required check: CI gate)
+- Dec 2026 audit PRs merged: #68 CSP, #69 scrypt cost, #70 semver advisory, #72 per-IP caps, #73 CDN purge (dormant), #74 backups (dormant), #75 SECURITY.md
+- PR #80 (2026-12-23): patched domutils and postcss-selector-parser advisories
+- PR #81 (2026-12-26): product, design and threat model docs plus a verify skill
+- PR #82 (2026-12-28): minor and patch dependency group
 
 ## In progress
 
-_none recorded_
+- Issue #66: weekly Firefox/WebKit browser tests failed; open
 
 ## Tests (agent-reported)
 
