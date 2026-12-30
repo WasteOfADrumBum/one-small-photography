@@ -1,7 +1,7 @@
 {
   "stateVersion": 1,
-  "revision": 15,
-  "checkpointId": "provenance-2026-12-28",
+  "revision": 16,
+  "checkpointId": "audit-2026-12-30",
   "projectId": "one-small-photography",
   "repository": "https://github.com/WasteOfADrumBum/one-small-photography",
   "hub": "https://github.com/WasteOfADrumBum/one-small-engineering",
@@ -11,8 +11,8 @@
   },
   "recorded": {
     "branch": "main",
-    "commit": "73ca89626102fad5749e631db2f32621151e5a0b",
-    "recordedAt": "2026-12-28T17:36:36Z"
+    "commit": "b69131d026818e08ff05272fe6ffa693a8b28c97",
+    "recordedAt": "2026-12-30T02:09:10Z"
   },
   "development": {
     "milestone": "Photography 1.0 released and owner-approved; maintenance",
@@ -24,7 +24,8 @@
       "PR #80 (2026-12-23): patched domutils and postcss-selector-parser advisories",
       "PR #81 (2026-12-26): product, design and threat model docs plus a verify skill",
       "PR #82 (2026-12-28): minor and patch dependency group",
-      "PR #85 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added"
+      "PR #85 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added",
+      "PR #86 (2026-12-30): tar override 8.2.3 (GHSA-4fq2-59rh-c7cw) and svgo css-what 8 override; the three css-what audit exceptions removed"
     ],
     "inProgress": [
       "Issue #66: weekly Firefox/WebKit browser tests failed; open"
@@ -126,81 +127,11 @@
   "verification": {
     "testsRun": [
       {
-        "command": "Locally on 64e78ce: prettier, eslint, astro check, Vitest 202/202 on Postgres 16, Chromium e2e 68/68 (Firefox/WebKit not run)",
-        "result": "pass",
-        "commit": "64e78ce4676bb44dbea637d7e8a34b968f28bc25",
-        "at": "2026-11-06T23:20:00Z",
-        "ciRunUrl": null
-      },
-      {
-        "command": "GitHub CI on main (push) after PR #38",
-        "result": "pass",
-        "commit": "7e051230d47d02447d60ba75a5d9d2d896ddffec",
-        "at": "2026-11-06T18:40:00Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42271766367"
-      },
-      {
-        "command": "Production smoke after the 7e05123 deployment: HTTP 14/14, browser checks failed on the analytics script 404",
-        "result": "fail",
-        "commit": "7e051230d47d02447d60ba75a5d9d2d896ddffec",
-        "at": "2026-11-06T18:45:00Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42271830897"
-      },
-      {
-        "command": "Browser tests (Firefox, WebKit) on 164be9b: 56/56 each",
-        "result": "pass",
-        "commit": "164be9b1f1db091321a478e795a94c5e006f0002",
-        "at": "2026-11-06T18:31:00Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42267842079"
-      },
-      {
-        "command": "PR CI on 8ae8631 (PR #38 head)",
-        "result": "pass",
-        "commit": "8ae863129bfde1f51b6db181f9ee6c9dad2d322c",
-        "at": "2026-11-06T18:31:00Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42271118896"
-      },
-      {
-        "command": "Locally: lint, astro check, prettier, Vitest 197 on Postgres 16, workflow lint + zizmor, Chromium e2e 57/57 over HTTP and over HTTPS",
-        "result": "pass",
-        "commit": "164be9b1f1db091321a478e795a94c5e006f0002",
-        "at": "2026-11-06T18:20:00Z",
-        "ciRunUrl": null
-      },
-      {
-        "command": "Production smoke after the 97eaeb6 deployment: 13/14 (404 cache header)",
-        "result": "fail",
-        "commit": "97eaeb6ee17ff1ae2a59a8ea10efd0d47479d67a",
-        "at": "2026-11-06T17:37:00Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/42263055341"
-      },
-      {
-        "command": "Locally on 72d4010: prettier --check, eslint, astro check, vitest run (183 passed, 35 skipped: no local Postgres, so the database tests did not run)",
+        "command": "npm run audit:policy && npm test && npm run build",
         "result": "pass",
         "commit": null,
-        "at": "2026-11-12T22:40:00Z",
+        "at": "2026-12-30T02:09:10Z",
         "ciRunUrl": null
-      },
-      {
-        "command": "GitHub CI on PR #46 head 72d4010: CI gate, static checks, unit/integration/migration tests, production build and migrations, Chromium browser tests, security checks, CodeQL",
-        "result": "pass",
-        "commit": null,
-        "at": "2026-11-13T12:55:00Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/43429133249"
-      },
-      {
-        "command": "GitHub CI on main (push) after PR #46",
-        "result": "pass",
-        "commit": "dcefd231ed9340cda9bb11824da59df32b4947e9",
-        "at": "2026-11-13T12:59:44Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/43429529459"
-      },
-      {
-        "command": "Production smoke after the dcefd23 deployment; agent also read /version.json (commit dcefd23) and /portfolio (200)",
-        "result": "pass",
-        "commit": "dcefd231ed9340cda9bb11824da59df32b4947e9",
-        "at": "2026-11-13T12:58:58Z",
-        "ciRunUrl": "https://github.com/WasteOfADrumBum/one-small-photography/actions/runs/43429596531"
       }
     ],
     "unverifiedChanges": [
@@ -219,14 +150,13 @@
       "tool": "Claude Code (Claude Duet)",
       "model": null
     },
-    "checkpointedAt": "2026-12-28T17:36:36Z",
+    "checkpointedAt": "2026-12-30T02:09:10Z",
     "unfinished": [
       "Owner: set VERCEL_PURGE_TOKEN, BACKUP_DATABASE_URL and BACKUP_AGE_RECIPIENT in Vercel so CDN purge (R-3) and backups (R-2) switch on",
       "Owner: tag albums in the admin so the portfolio tag filter shows",
       "Owner: Vercel Web Analytics on, or remove webAnalytics from astro.config.mjs",
       "Owner: keep or drop the contact page privacy sentence (docs/RELEASE.md)",
-      "Owner: screen reader and real-device pass (ROADMAP R-6)",
-      "css-what audit exception expires 2027-01-12; recheck then"
+      "Owner: screen reader and real-device pass (ROADMAP R-6)"
     ],
     "blockers": [],
     "continuation": "Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs/SECURITY.md (threat model), .claude/skills/verify/SKILL.md. Protect main ruleset is active (checked 2026-12-28). Never run destructive tests against production.",

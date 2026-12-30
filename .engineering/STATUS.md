@@ -1,4 +1,4 @@
-<!-- generated from .engineering/state.json (revision 15); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 16); edit state.json through a checkpoint, not this file -->
 
 # one-small-photography: development status
 
@@ -7,8 +7,8 @@ All values are **agent-reported**, not independently verified. Check GitHub befo
 - Milestone: Photography 1.0 released and owner-approved; maintenance
 - Active task: none recorded
 - Branch: `main`
-- Recorded commit: `73ca896` on `main`
-- Last checkpoint: 2026-12-28T17:36:36Z by Claude Code (Claude Duet)
+- Recorded commit: `b69131d` on `main`
+- Last checkpoint: 2026-12-30T02:09:10Z by Claude Code (Claude Duet)
 
 ## Next action
 
@@ -21,6 +21,7 @@ Look into issue #66 (weekly Firefox/WebKit failure) and fix or document it. Owne
 - PR #81 (2026-12-26): product, design and threat model docs plus a verify skill
 - PR #82 (2026-12-28): minor and patch dependency group
 - PR #85 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added
+- PR #86 (2026-12-30): tar override 8.2.3 (GHSA-4fq2-59rh-c7cw) and svgo css-what 8 override; the three css-what audit exceptions removed
 
 ## In progress
 
@@ -28,17 +29,7 @@ Look into issue #66 (weekly Firefox/WebKit failure) and fix or document it. Owne
 
 ## Tests (agent-reported)
 
-- `Locally on 64e78ce: prettier, eslint, astro check, Vitest 202/202 on Postgres 16, Chromium e2e 68/68 (Firefox/WebKit no…`: pass at `64e78ce`, 2026-11-06T23:20:00Z
-- `GitHub CI on main (push) after PR #38`: pass at `7e05123`, 2026-11-06T18:40:00Z
-- `Production smoke after the 7e05123 deployment: HTTP 14/14, browser checks failed on the analytics script 404`: fail at `7e05123`, 2026-11-06T18:45:00Z
-- `Browser tests (Firefox, WebKit) on 164be9b: 56/56 each`: pass at `164be9b`, 2026-11-06T18:31:00Z
-- `PR CI on 8ae8631 (PR #38 head)`: pass at `8ae8631`, 2026-11-06T18:31:00Z
-- `Locally: lint, astro check, prettier, Vitest 197 on Postgres 16, workflow lint + zizmor, Chromium e2e 57/57 over HTTP a…`: pass at `164be9b`, 2026-11-06T18:20:00Z
-- `Production smoke after the 97eaeb6 deployment: 13/14 (404 cache header)`: fail at `97eaeb6`, 2026-11-06T17:37:00Z
-- `Locally on 72d4010: prettier --check, eslint, astro check, vitest run (183 passed, 35 skipped: no local Postgres, so th…`: pass, 2026-11-12T22:40:00Z
-- `GitHub CI on PR #46 head 72d4010: CI gate, static checks, unit/integration/migration tests, production build and migrat…`: pass, 2026-11-13T12:55:00Z
-- `GitHub CI on main (push) after PR #46`: pass at `dcefd23`, 2026-11-13T12:59:44Z
-- `Production smoke after the dcefd23 deployment; agent also read /version.json (commit dcefd23) and /portfolio (200)`: pass at `dcefd23`, 2026-11-13T12:58:58Z
+- `npm run audit:policy && npm test && npm run build`: pass, 2026-12-30T02:09:10Z
 
 ## Unverified changes
 
