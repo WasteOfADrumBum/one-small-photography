@@ -1,10 +1,10 @@
-<!-- generated from .engineering/state.json (revision 15) -->
+<!-- generated from .engineering/state.json (revision 16) -->
 
 # Handoff: one-small-photography
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 15, `provenance-2026-12-28`, 2026-12-28T17:36:36Z by Claude Code (Claude Duet)
+- Checkpoint: revision 16, `audit-2026-12-30`, 2026-12-30T02:09:10Z by Claude Code (Claude Duet)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
@@ -19,7 +19,6 @@ Trust GitHub over this file. Context docs: docs/PRODUCT.md, docs/DESIGN.md, docs
 - Owner: Vercel Web Analytics on, or remove webAnalytics from astro.config.mjs
 - Owner: keep or drop the contact page privacy sentence (docs/RELEASE.md)
 - Owner: screen reader and real-device pass (ROADMAP R-6)
-- css-what audit exception expires 2027-01-12; recheck then
 
 ## Blockers
 

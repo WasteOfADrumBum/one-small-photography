@@ -7,3 +7,4 @@ Rules: `.ai/shared/provenance.md` (One Small AI Engineering Standards). Agent id
 One line per pull request, oldest first: `- <date, UTC> | <#PR or branch> | <agent>: <role> | <why>`.
 
 - 2026-12-28 | #85 | claude-duet: made | adopt AI provenance (ai-standards 1.3.0): agent instructions, PR template, this ledger and an advisory check
+- 2026-12-30 | #86 | claude-duet: made | patch tar (GHSA-4fq2-59rh-c7cw) and move svgo to css-what 8 so three audit exceptions can go before they expire on 2027-01-12
