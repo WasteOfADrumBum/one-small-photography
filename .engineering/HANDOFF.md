@@ -1,10 +1,10 @@
-<!-- generated from .engineering/state.json (revision 16) -->
+<!-- generated from .engineering/state.json (revision 17) -->
 
 # Handoff: one-small-photography
 
 Read this, then **verify against GitHub** (branch head, open PRs, CI) before continuing. Nothing below is independently verified.
 
-- Checkpoint: revision 16, `audit-2026-12-30`, 2026-12-30T02:09:10Z by Claude Code (Claude Duet)
+- Checkpoint: revision 17, `prevention-2026-12-30`, 2026-12-30T18:14:28Z by Claude Code (Claude Duet)
 - Written by: a local edit that the agent then pushed; confirm the branch head matches
 - Uncommitted work outside this checkpoint: **none**
 
