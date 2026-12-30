@@ -1,4 +1,4 @@
-<!-- generated from .engineering/state.json (revision 16); edit state.json through a checkpoint, not this file -->
+<!-- generated from .engineering/state.json (revision 17); edit state.json through a checkpoint, not this file -->
 
 # one-small-photography: development status
 
@@ -6,9 +6,9 @@ All values are **agent-reported**, not independently verified. Check GitHub befo
 
 - Milestone: Photography 1.0 released and owner-approved; maintenance
 - Active task: none recorded
-- Branch: `main`
-- Recorded commit: `b69131d` on `main`
-- Last checkpoint: 2026-12-30T02:09:10Z by Claude Code (Claude Duet)
+- Branch: `claude/prevention`
+- Recorded commit: `e44eb68` on `claude/prevention`
+- Last checkpoint: 2026-12-30T18:14:28Z by Claude Code (Claude Duet)
 
 ## Next action
 
@@ -22,6 +22,7 @@ Look into issue #66 (weekly Firefox/WebKit failure) and fix or document it. Owne
 - PR #82 (2026-12-28): minor and patch dependency group
 - PR #85 (2026-12-28): AI provenance adopted: agents sign commits (AI-Agent trailers), fill the PR Provenance section and append .engineering/PROVENANCE.md; advisory Provenance check added
 - PR #86 (2026-12-30): tar override 8.2.3 (GHSA-4fq2-59rh-c7cw) and svgo css-what 8 override; the three css-what audit exceptions removed
+- PR #88 (2026-12-30): Dependabot auto-merge for non-major updates once required checks pass;CodeQL scanning (JavaScript/TypeScript and workflows) (One Small Engineering docs/pr-watch.md)
 
 ## In progress
 
